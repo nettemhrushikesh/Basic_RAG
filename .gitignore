@@ -1,0 +1,29 @@
+# Ignore everything
+*
+
+# Include required files
+!.gitignore
+!app.py
+!requirements.txt
+!requirement.txt
+!README.md
+
+# Include source code
+!src/
+!src/**
+
+# Ignore notebooks
+notebook/
+
+# Ignore credentials
+.env
+*.json
+
+# Ignore virtual environments
+venv/
+.venv/
+
+# Ignore generated files
+faiss_store/
+__pycache__/
+*.pyc

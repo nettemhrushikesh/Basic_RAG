@@ -1,0 +1,11 @@
+langchain
+langchain-core
+langchain-community
+pypdf
+pymupdf
+sentence_transformers
+chromadb
+faiss-cpu
+python-dotenv
+langchain-google-genai
+langchain-ollama
