@@ -1,29 +1,26 @@
-# Ignore everything
-*
-
-# Include required files
-!.gitignore
-!app.py
-!requirements.txt
-!requirement.txt
-!README.md
-
-# Include source code
-!src/
-!src/**
-
-# Ignore notebooks
-notebook/
-
-# Ignore credentials
-.env
-*.json
-
-# Ignore virtual environments
-venv/
-.venv/
-
-# Ignore generated files
-faiss_store/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.*
+
+# FAISS database
+faiss_store/
+
+# User documents
+data/
+
+# IDE
+.vscode/
+.idea/
+
+# Streamlit
+.streamlit/secrets.toml
+
+notebook/

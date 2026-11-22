@@ -1,45 +1,64 @@
-from operator import le
 from pathlib import Path
-from typing import List,Any
-from langchain_community.document_loaders import PyPDFLoader,TextLoader,CSVLoader
-from langchain_community.document_loaders import Docx2txtLoader
-from langchain_community.document_loaders.excel import UnstructuredExcelLoader
-from langchain_community.document_loaders import JSONLoader
-from langchain_core import documents
+from typing import List
 
-def load_all_documents(data_dir:str) -> List[Any]:
+from langchain_community.document_loaders import (
+    PyPDFLoader,
+    TextLoader,
+    CSVLoader,
+    Docx2txtLoader,
+)
+from langchain_community.document_loaders.excel import (
+    UnstructuredExcelLoader,
+)
 
+
+def load_all_documents(data_dir: str) -> List:
     data_path = Path(data_dir).resolve()
-    print(f"\n[DEBUG] Data path: {data_path}")
+
+    print(f"\n[INFO] Loading documents from: {data_path}")
+
+    if not data_path.exists():
+        raise FileNotFoundError(f"Data directory not found: {data_path}")
+
     documents = []
 
-    #pdf files 
-    pdf_files = list(data_path.glob("**/*.pdf"))
-    print(f"[DEBUG] Found {len(pdf_files)} PDF files:{[str(f) for f in pdf_files]}")
-    for pdf_file in pdf_files:
-        print(f"Loading PDF:{pdf_file.name}")
+    loaders = {
+        ".pdf": PyPDFLoader,
+        ".txt": TextLoader,
+        ".csv": CSVLoader,
+        ".docx": Docx2txtLoader,
+        ".xlsx": UnstructuredExcelLoader,
+    }
+
+    for file_path in data_path.rglob("*"):
+        if not file_path.is_file():
+            continue
+
+        extension = file_path.suffix.lower()
+
+        if extension not in loaders:
+            continue
+
         try:
-            loader = PyPDFLoader(str(pdf_file))
-            loaded = loader.load()
-            print(f"Loaded {len(loaded)} PDF docs from {pdf_file}")
-            documents.extend(loaded)
+            print(f"[INFO] Loading: {file_path.name}")
+
+            if extension == ".txt":
+                loader = TextLoader(str(file_path), encoding="utf-8")
+            else:
+                loader = loaders[extension](str(file_path))
+
+            loaded_docs = loader.load()
+
+            print(
+                f"[INFO] Loaded {len(loaded_docs)} document pages "
+                f"from {file_path.name}"
+            )
+
+            documents.extend(loaded_docs)
+
         except Exception as e:
-            print(f"Error! Failed to load PDF {pdf_file}: {e}")
+            print(f"[ERROR] Failed to load {file_path.name}: {e}")
 
-        # return documents
+    print(f"\n[INFO] Total documents loaded: {len(documents)}")
 
-    
-    #Txt files 
-    txt_files = list(data_path.glob("**/*.txt"))
-    print(f"\n [DEBUG] Found {len(txt_files)} Txt files:{[str(t) for t in txt_files]}")
-    for txt_file in txt_files:
-        print(f"\n Loading Txt:{txt_file.name}")
-        try:
-            loader = TextLoader(str(txt_file), encoding="utf-8")
-            loaded = loader.load()
-            print(f"Loaded {len(loaded)} TXT docs from {txt_file}")
-            documents.extend(loaded)
-        except Exception as e:
-            print(f"Error! Failed to load Txt {pdf_file}: {e}")
-
-        return documents
+    return documents
