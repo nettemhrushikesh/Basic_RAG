@@ -1,6 +1,9 @@
 
 import streamlit as st
 import time
+import tempfile
+import shutil
+from pathlib import Path
 
 from src.search import RAGSearch
 
@@ -24,45 +27,37 @@ st.set_page_config(
 st.markdown("""
 <style>
 
-/* Main application */
 .stApp {
     background-color: #212121;
     color: #ffffff;
 }
 
-/* Header */
 header[data-testid="stHeader"] {
     background-color: #212121;
 }
 
-/* Sidebar */
 section[data-testid="stSidebar"] {
     background-color: #171717;
 }
 
-/* Chat messages */
 .stChatMessage {
     background-color: transparent;
     border: none;
 }
 
-/* Chat input */
 .stChatInput textarea {
     background-color: #303030;
     color: white;
 }
 
-/* Buttons */
 .stButton button {
     border-radius: 10px;
 }
 
-/* Response text */
 p {
     line-height: 1.7;
 }
 
-/* Hide Streamlit footer */
 footer {
     visibility: hidden;
 }
@@ -72,11 +67,11 @@ footer {
 
 
 # -----------------------------------
-# INITIALIZE RAG
+# RAG INITIALIZATION
 # -----------------------------------
 
 @st.cache_resource
-def initialize_rag():
+def initialize_preloaded_rag():
 
     return RAGSearch(
         persist_dir="faiss_store",
@@ -87,15 +82,60 @@ def initialize_rag():
     )
 
 
+def initialize_uploaded_rag(uploaded_files):
+
+    # Create a unique temporary directory for this session.
+    temp_root = tempfile.mkdtemp(prefix="basic_rag_user_")
+
+    data_dir = Path(temp_root) / "data"
+    persist_dir = Path(temp_root) / "faiss_store"
+
+    data_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        # Save uploaded PDFs into this session's directory.
+        for index, uploaded_file in enumerate(uploaded_files):
+
+            safe_name = Path(uploaded_file.name).name
+
+            file_path = data_dir / f"{index}_{safe_name}"
+
+            file_path.write_bytes(uploaded_file.getvalue())
+
+        # Build a completely separate RAG index.
+        rag = RAGSearch(
+            persist_dir=str(persist_dir),
+            data_dir=str(data_dir),
+            embedding_model="all-MiniLM-L6-v2",
+            llm_model="gemini-3.8-flash",
+            rebuild_index=True,
+        )
+
+        return rag, temp_root
+
+    except Exception:
+        shutil.rmtree(temp_root, ignore_errors=True)
+        raise
+
+
 # -----------------------------------
 # SESSION STATE
 # -----------------------------------
 
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+if "preloaded_rag" not in st.session_state:
+    st.session_state.preloaded_rag = None
 
-if "rag" not in st.session_state:
-    st.session_state.rag = None
+if "upload_rag" not in st.session_state:
+    st.session_state.upload_rag = None
+
+if "upload_temp_dir" not in st.session_state:
+    st.session_state.upload_temp_dir = None
+
+if "messages_by_mode" not in st.session_state:
+    st.session_state.messages_by_mode = {
+        "Preloaded PDFs": [],
+        "Upload Your PDFs": [],
+    }
 
 
 # -----------------------------------
@@ -110,12 +150,13 @@ with st.sidebar:
 
     st.divider()
 
-    if st.button(
-        "＋ New Chat",
-        use_container_width=True
-    ):
-        st.session_state.messages = []
-        st.rerun()
+    mode = st.radio(
+        "Choose document source",
+        [
+            "Preloaded PDFs",
+            "Upload Your PDFs",
+        ],
+    )
 
     st.divider()
 
@@ -141,138 +182,252 @@ with st.sidebar:
 
     st.divider()
 
-    if st.button(
-        "Clear Chat History",
-        use_container_width=True
-    ):
-        st.session_state.messages = []
+    if st.button("＋ New Chat", use_container_width=True):
+
+        st.session_state.messages_by_mode[mode] = []
         st.rerun()
+
+    if st.button("Clear Current Chat", use_container_width=True):
+
+        st.session_state.messages_by_mode[mode] = []
+        st.rerun()
+
+    if mode == "Upload Your PDFs":
+
+        if st.button("Remove Uploaded Documents", use_container_width=True):
+
+            old_dir = st.session_state.upload_temp_dir
+
+            if old_dir:
+                shutil.rmtree(old_dir, ignore_errors=True)
+
+            st.session_state.upload_rag = None
+            st.session_state.upload_temp_dir = None
+            st.session_state.messages_by_mode[mode] = []
+
+            st.rerun()
+
+    st.divider()
 
     st.caption("Basic RAG Assistant · Streamlit")
 
 
 # -----------------------------------
-# MAIN CHAT INTERFACE
+# MAIN INTERFACE
 # -----------------------------------
 
 st.title("Basic RAG Assistant")
 
-st.caption(
-    "Ask questions about your documents. "
-    "I'll retrieve relevant information and generate answers."
-)
+if mode == "Preloaded PDFs":
 
-# Initialize backend
-if st.session_state.rag is None:
-
-    with st.spinner("Initializing RAG system..."):
-
-        try:
-            st.session_state.rag = initialize_rag()
-
-        except Exception as e:
-            st.error(f"Failed to initialize RAG: {e}")
-            st.stop()
-
-
-# -----------------------------------
-# WELCOME SCREEN
-# -----------------------------------
-
-if not st.session_state.messages:
-
-    st.markdown(
-        "<h3 style='text-align:center; margin-top:100px;'>"
-        "How can I help you today?"
-        "</h3>",
-        unsafe_allow_html=True
+    st.caption(
+        "Ask questions about the documents already stored "
+        "in the application's data folder."
     )
 
-    st.markdown(
-        "<p style='text-align:center; color:gray;'>"
-        "Ask something from your uploaded documents."
-        "</p>",
-        unsafe_allow_html=True
+else:
+
+    st.caption(
+        "Upload your own PDFs and ask questions about their content."
     )
 
 
 # -----------------------------------
-# DISPLAY CHAT HISTORY
+# PRELOADED PDF MODE
 # -----------------------------------
 
-for message in st.session_state.messages:
+if mode == "Preloaded PDFs":
 
-    with st.chat_message(message["role"]):
+    if st.session_state.preloaded_rag is None:
 
-        st.markdown(message["content"])
-
-        if message["role"] == "assistant":
-            st.caption(
-                f"Response time: {message['time']:.2f} seconds"
-            )
-
-
-# -----------------------------------
-# CHAT INPUT
-# -----------------------------------
-
-question = st.chat_input(
-    "Ask anything about your documents..."
-)
-
-
-if question:
-
-    # Display user message
-    with st.chat_message("user"):
-
-        st.markdown(question)
-
-    # Save user message
-    st.session_state.messages.append({
-        "role": "user",
-        "content": question
-    })
-
-    # Generate AI response
-    with st.chat_message("assistant"):
-
-        with st.spinner("Searching documents and generating answer..."):
+        with st.spinner("Initializing preloaded RAG system..."):
 
             try:
 
-                start_time = time.perf_counter()
-
-                answer = st.session_state.rag.search_and_summarize(
-                    query=question,
-                    top_k=3,
+                st.session_state.preloaded_rag = (
+                    initialize_preloaded_rag()
                 )
-
-                end_time = time.perf_counter()
-
-                response_time = end_time - start_time
-
-                st.markdown(answer)
-
-                st.caption(
-                    f"Response time: {response_time:.2f} seconds"
-                )
-
-                # Save assistant response
-                st.session_state.messages.append({
-                    "role": "assistant",
-                    "content": answer,
-                    "time": response_time
-                })
 
             except Exception as e:
 
-                error_message = f"Something went wrong: {str(e)}"
+                st.error(
+                    f"Could not initialize preloaded documents: {e}"
+                )
 
-                st.error(error_message)
+                st.info(
+                    "Check that the data folder or an existing "
+                    "FAISS index is available."
+                )
 
-                st.session_state.messages.append({
-                    "role": "assistant",
-                    "content": error_message,
-                    "time": 0.0
-                })
+    active_rag = st.session_state.preloaded_rag
+
+
+# -----------------------------------
+# USER PDF UPLOAD MODE
+# -----------------------------------
+
+else:
+
+    uploaded_files = st.file_uploader(
+        "Upload your PDF documents",
+        type=["pdf"],
+        accept_multiple_files=True,
+        help="You can upload multiple PDF files."
+    )
+
+    if uploaded_files:
+
+        st.write("### Selected documents")
+
+        for file in uploaded_files:
+            st.write(f"📄 {file.name}")
+
+        if st.button(
+            "Process PDFs",
+            type="primary",
+            use_container_width=True,
+        ):
+
+            with st.spinner(
+                "Processing PDFs and building your private index..."
+            ):
+
+                try:
+
+                    new_rag, new_temp_dir = initialize_uploaded_rag(
+                        uploaded_files
+                    )
+
+                    # Replace the previous upload index only
+                    # after the new index builds successfully.
+                    old_dir = st.session_state.upload_temp_dir
+
+                    st.session_state.upload_rag = new_rag
+                    st.session_state.upload_temp_dir = new_temp_dir
+
+                    if old_dir:
+                        shutil.rmtree(old_dir, ignore_errors=True)
+
+                    st.session_state.messages_by_mode[mode] = []
+
+                    st.success(
+                        "Your PDFs have been processed successfully!"
+                    )
+
+                except Exception as e:
+
+                    st.error(f"PDF processing failed: {e}")
+
+    active_rag = st.session_state.upload_rag
+
+    if active_rag is None:
+
+        st.info(
+            "Upload your PDFs and click 'Process PDFs' "
+            "before starting a conversation."
+        )
+
+
+# -----------------------------------
+# CHAT HISTORY
+# -----------------------------------
+
+messages = st.session_state.messages_by_mode[mode]
+
+
+if active_rag is not None:
+
+    if not messages:
+
+        st.markdown(
+            "<h3 style='text-align:center; margin-top:70px;'>"
+            "How can I help you today?"
+            "</h3>",
+            unsafe_allow_html=True
+        )
+
+        st.markdown(
+            "<p style='text-align:center; color:gray;'>"
+            "Ask something about your documents."
+            "</p>",
+            unsafe_allow_html=True
+        )
+
+
+    # Display previous messages.
+    for message in messages:
+
+        with st.chat_message(message["role"]):
+
+            st.markdown(message["content"])
+
+            if message["role"] == "assistant":
+
+                st.caption(
+                    f"Response time: {message['time']:.2f} seconds"
+                )
+
+
+    # -----------------------------------
+    # CHAT INPUT
+    # -----------------------------------
+
+    question = st.chat_input(
+        "Ask anything about your documents..."
+    )
+
+    if question:
+
+        with st.chat_message("user"):
+
+            st.markdown(question)
+
+        messages.append({
+            "role": "user",
+            "content": question,
+        })
+
+        with st.chat_message("assistant"):
+
+            with st.spinner(
+                "Searching documents and generating answer..."
+            ):
+
+                try:
+
+                    start_time = time.perf_counter()
+
+                    answer = active_rag.search_and_summarize(
+                        query=question,
+                        top_k=3,
+                    )
+
+                    response_time = (
+                        time.perf_counter() - start_time
+                    )
+
+                    st.markdown(answer)
+
+                    st.caption(
+                        f"Response time: {response_time:.2f} seconds"
+                    )
+
+                    messages.append({
+                        "role": "assistant",
+                        "content": answer,
+                        "time": response_time,
+                    })
+
+                except Exception as e:
+
+                    error_message = (
+                        f"Something went wrong: {str(e)}"
+                    )
+
+                    st.error(error_message)
+
+                    messages.append({
+                        "role": "assistant",
+                        "content": error_message,
+                        "time": 0.0,
+                    })
