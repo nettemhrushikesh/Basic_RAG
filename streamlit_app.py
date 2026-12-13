@@ -3,72 +3,84 @@ import streamlit as st
 import time
 import tempfile
 import shutil
-from pathlib import Path
+import base64
 
+from pathlib import Path
 from src.search import RAGSearch
 
 
-# -----------------------------------
+# ==========================================
+# PATH CONFIGURATION
+# ==========================================
+
+BASE_DIR = Path(__file__).resolve().parent
+
+LOGO_PATH = BASE_DIR / "assets" / "basic_rag_logo.png"
+
+
+# ==========================================
 # PAGE CONFIGURATION
-# -----------------------------------
+# ==========================================
 
 st.set_page_config(
     page_title="Basic RAG Assistant",
     page_icon="🤖",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="expanded"
 )
 
 
-# -----------------------------------
-# CUSTOM CSS
-# -----------------------------------
+# ==========================================
+# LOAD CUSTOM CSS
+# ==========================================
 
-st.markdown("""
-<style>
+def load_css():
 
-.stApp {
-    background-color: #212121;
-    color: #ffffff;
-}
+    css_path = BASE_DIR / "style.css"
 
-header[data-testid="stHeader"] {
-    background-color: #212121;
-}
+    with open(css_path, "r", encoding="utf-8") as file:
 
-section[data-testid="stSidebar"] {
-    background-color: #171717;
-}
-
-.stChatMessage {
-    background-color: transparent;
-    border: none;
-}
-
-.stChatInput textarea {
-    background-color: #303030;
-    color: white;
-}
-
-.stButton button {
-    border-radius: 10px;
-}
-
-p {
-    line-height: 1.7;
-}
-
-footer {
-    visibility: hidden;
-}
-
-</style>
-""", unsafe_allow_html=True)
+        st.markdown(
+            f"<style>{file.read()}</style>",
+            unsafe_allow_html=True
+        )
 
 
-# -----------------------------------
+load_css()
+
+
+# ==========================================
+# LOGO RENDERING
+# ==========================================
+
+def render_logo(max_width=300):
+
+    if not LOGO_PATH.exists():
+        st.warning("Logo file not found.")
+        return
+
+    with open(LOGO_PATH, "rb") as logo_file:
+
+        logo_base64 = base64.b64encode(
+            logo_file.read()
+        ).decode("utf-8")
+
+    st.markdown(
+        f"""
+        <div class="brand-logo" style="max-width: {max_width}px;">
+            <img
+                src="data:image/png;base64,{logo_base64}"
+                alt="Basic RAG Logo"
+            >
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+# ==========================================
 # RAG INITIALIZATION
-# -----------------------------------
+# ==========================================
 
 @st.cache_resource
 def initialize_preloaded_rag():
@@ -78,14 +90,20 @@ def initialize_preloaded_rag():
         data_dir="data",
         embedding_model="all-MiniLM-L6-v2",
         llm_model="gemini-3.8-flash",
-        rebuild_index=False,
+        rebuild_index=False
     )
 
+
+# ==========================================
+# USER UPLOAD RAG INITIALIZATION
+# ==========================================
 
 def initialize_uploaded_rag(uploaded_files):
 
     # Create a unique temporary directory for this session.
-    temp_root = tempfile.mkdtemp(prefix="basic_rag_user_")
+    temp_root = tempfile.mkdtemp(
+        prefix="basic_rag_user_"
+    )
 
     data_dir = Path(temp_root) / "data"
     persist_dir = Path(temp_root) / "faiss_store"
@@ -93,16 +111,19 @@ def initialize_uploaded_rag(uploaded_files):
     data_dir.mkdir(parents=True, exist_ok=True)
 
     try:
-        # Save uploaded PDFs into this session's directory.
+
+        # Save uploaded PDFs.
         for index, uploaded_file in enumerate(uploaded_files):
 
             safe_name = Path(uploaded_file.name).name
 
             file_path = data_dir / f"{index}_{safe_name}"
 
-            file_path.write_bytes(uploaded_file.getvalue())
+            file_path.write_bytes(
+                uploaded_file.getvalue()
+            )
 
-        # Build a completely separate RAG index.
+        # Build a separate RAG index for this session.
         rag = RAGSearch(
             persist_dir=str(persist_dir),
             data_dir=str(data_dir),
@@ -114,13 +135,18 @@ def initialize_uploaded_rag(uploaded_files):
         return rag, temp_root
 
     except Exception:
-        shutil.rmtree(temp_root, ignore_errors=True)
+
+        shutil.rmtree(
+            temp_root,
+            ignore_errors=True
+        )
+
         raise
 
 
-# -----------------------------------
+# ==========================================
 # SESSION STATE
-# -----------------------------------
+# ==========================================
 
 if "preloaded_rag" not in st.session_state:
     st.session_state.preloaded_rag = None
@@ -132,19 +158,22 @@ if "upload_temp_dir" not in st.session_state:
     st.session_state.upload_temp_dir = None
 
 if "messages_by_mode" not in st.session_state:
+
     st.session_state.messages_by_mode = {
         "Preloaded PDFs": [],
         "Upload Your PDFs": [],
     }
 
 
-# -----------------------------------
+# ==========================================
 # SIDEBAR
-# -----------------------------------
+# ==========================================
 
 with st.sidebar:
 
     st.title("🤖 Basic RAG")
+
+    render_logo(max_width=300)
 
     st.caption("Your personal document assistant")
 
@@ -153,9 +182,10 @@ with st.sidebar:
     mode = st.radio(
         "Choose document source",
         [
-            "Preloaded PDFs",
             "Upload Your PDFs",
+            "Preloaded PDFs"
         ],
+        index=0
     )
 
     st.divider()
@@ -182,24 +212,39 @@ with st.sidebar:
 
     st.divider()
 
-    if st.button("＋ New Chat", use_container_width=True):
+    if st.button(
+        "＋ New Chat",
+        use_container_width=True
+    ):
 
         st.session_state.messages_by_mode[mode] = []
+
         st.rerun()
 
-    if st.button("Clear Current Chat", use_container_width=True):
+    if st.button(
+        "Clear Current Chat",
+        use_container_width=True
+    ):
 
         st.session_state.messages_by_mode[mode] = []
+
         st.rerun()
 
     if mode == "Upload Your PDFs":
 
-        if st.button("Remove Uploaded Documents", use_container_width=True):
+        if st.button(
+            "Remove Uploaded Documents",
+            use_container_width=True
+        ):
 
             old_dir = st.session_state.upload_temp_dir
 
             if old_dir:
-                shutil.rmtree(old_dir, ignore_errors=True)
+
+                shutil.rmtree(
+                    old_dir,
+                    ignore_errors=True
+                )
 
             st.session_state.upload_rag = None
             st.session_state.upload_temp_dir = None
@@ -212,11 +257,30 @@ with st.sidebar:
     st.caption("Basic RAG Assistant · Streamlit")
 
 
-# -----------------------------------
+# ==========================================
 # MAIN INTERFACE
-# -----------------------------------
+# ==========================================
+
+active_rag = None
+
+col1, col2, col3 = st.columns([1, 2, 1])
+
+with col2:
+
+    render_logo(max_width=320)
+
+
+st.markdown(
+    """
+    <h3 style="text-align:center;">
+        Ask your documents anything.
+    </h3>
+    """,
+    unsafe_allow_html=True
+)
 
 st.title("Basic RAG Assistant")
+
 
 if mode == "Preloaded PDFs":
 
@@ -232,15 +296,17 @@ else:
     )
 
 
-# -----------------------------------
+# ==========================================
 # PRELOADED PDF MODE
-# -----------------------------------
+# ==========================================
 
 if mode == "Preloaded PDFs":
 
     if st.session_state.preloaded_rag is None:
 
-        with st.spinner("Initializing preloaded RAG system..."):
+        with st.spinner(
+            "Initializing preloaded RAG system..."
+        ):
 
             try:
 
@@ -262,9 +328,9 @@ if mode == "Preloaded PDFs":
     active_rag = st.session_state.preloaded_rag
 
 
-# -----------------------------------
+# ==========================================
 # USER PDF UPLOAD MODE
-# -----------------------------------
+# ==========================================
 
 else:
 
@@ -280,6 +346,7 @@ else:
         st.write("### Selected documents")
 
         for file in uploaded_files:
+
             st.write(f"📄 {file.name}")
 
         if st.button(
@@ -298,15 +365,21 @@ else:
                         uploaded_files
                     )
 
-                    # Replace the previous upload index only
+                    # Replace the previous index only
                     # after the new index builds successfully.
+
                     old_dir = st.session_state.upload_temp_dir
 
                     st.session_state.upload_rag = new_rag
+
                     st.session_state.upload_temp_dir = new_temp_dir
 
                     if old_dir:
-                        shutil.rmtree(old_dir, ignore_errors=True)
+
+                        shutil.rmtree(
+                            old_dir,
+                            ignore_errors=True
+                        )
 
                     st.session_state.messages_by_mode[mode] = []
 
@@ -316,7 +389,9 @@ else:
 
                 except Exception as e:
 
-                    st.error(f"PDF processing failed: {e}")
+                    st.error(
+                        f"PDF processing failed: {e}"
+                    )
 
     active_rag = st.session_state.upload_rag
 
@@ -328,9 +403,9 @@ else:
         )
 
 
-# -----------------------------------
+# ==========================================
 # CHAT HISTORY
-# -----------------------------------
+# ==========================================
 
 messages = st.session_state.messages_by_mode[mode]
 
@@ -340,19 +415,22 @@ if active_rag is not None:
     if not messages:
 
         st.markdown(
-            "<h3 style='text-align:center; margin-top:70px;'>"
-            "How can I help you today?"
-            "</h3>",
+            """
+            <h3 style="text-align:center; margin-top:70px;">
+                How can I help you today?
+            </h3>
+            """,
             unsafe_allow_html=True
         )
 
         st.markdown(
-            "<p style='text-align:center; color:gray;'>"
-            "Ask something about your documents."
-            "</p>",
+            """
+            <p style="text-align:center; color:#AABBD0;">
+                Ask something about your documents.
+            </p>
+            """,
             unsafe_allow_html=True
         )
-
 
     # Display previous messages.
     for message in messages:
@@ -367,10 +445,9 @@ if active_rag is not None:
                     f"Response time: {message['time']:.2f} seconds"
                 )
 
-
-    # -----------------------------------
+    # ======================================
     # CHAT INPUT
-    # -----------------------------------
+    # ======================================
 
     question = st.chat_input(
         "Ask anything about your documents..."

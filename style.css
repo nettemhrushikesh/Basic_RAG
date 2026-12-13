@@ -1,0 +1,350 @@
+
+/* ==========================================
+   BASIC RAG — BLACK & ICE BLUE
+   Logo-matched theme
+========================================== */
+
+:root {
+    --bg-main: #000000;
+    --bg-sidebar: #050608;
+    --bg-card: #090D13;
+    --bg-input: #0D141D;
+
+    --text-primary: #F2F7FF;
+    --text-secondary: #AABBD0;
+
+    --accent: #87CEFA;
+    --accent-hover: #B8E3FF;
+    --accent-glow: rgba(135, 206, 250, 0.18);
+
+    --border: #25384C;
+    --border-highlight: #557D9E;
+}
+
+/* ==========================================
+   MAIN APPLICATION
+========================================== */
+
+.stApp,
+section[data-testid="stMain"],
+header[data-testid="stHeader"] {
+    background: var(--bg-main) !important;
+    color: var(--text-primary);
+}
+
+/* Remove unnecessary top header background */
+header[data-testid="stHeader"] {
+    background-color: #000000 !important;
+}
+
+/* ==========================================
+   SIDEBAR
+========================================== */
+
+section[data-testid="stSidebar"] {
+    background: var(--bg-sidebar) !important;
+    border-right: 1px solid var(--border);
+}
+
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3 {
+    color: var(--text-primary) !important;
+}
+
+/* ==========================================
+   TYPOGRAPHY
+========================================== */
+
+h1, h2, h3, h4 {
+    color: var(--text-primary) !important;
+    font-weight: 600;
+}
+
+p, label, li {
+    color: var(--text-primary);
+}
+
+.stCaption {
+    color: var(--text-secondary) !important;
+}
+
+/* ==========================================
+   LOGO
+========================================== */
+
+.brand-logo {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #000000 !important;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.brand-logo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    background: #000000 !important;
+    border: none;
+    outline: none;
+}
+
+/* ==========================================
+   CHAT MESSAGES
+========================================== */
+
+.stChatMessage {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+}
+
+/* ==========================================
+   CHAT INPUT
+========================================== */
+
+.stChatInput textarea {
+    background: var(--bg-input) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-highlight) !important;
+    border-radius: 12px !important;
+}
+
+.stChatInput textarea:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 1px var(--accent),
+                0 0 12px var(--accent-glow) !important;
+}
+
+.stChatInput textarea::placeholder {
+    color: var(--text-secondary) !important;
+}
+
+/* ==========================================
+   TEXT INPUTS
+========================================== */
+
+.stTextInput input,
+.stTextArea textarea {
+    background: var(--bg-input) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 9px !important;
+}
+
+.stTextInput input:focus,
+.stTextArea textarea:focus {
+    border-color: var(--accent) !important;
+}
+
+/* ==========================================
+   BUTTONS
+========================================== */
+
+.stButton button {
+    background: var(--bg-input) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 9px !important;
+    transition: all 0.2s ease;
+}
+
+.stButton button:hover {
+    background: #142638 !important;
+    color: var(--accent) !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 10px var(--accent-glow);
+}
+
+/* Primary buttons */
+
+.stButton button[kind="primary"] {
+    background: var(--accent) !important;
+    color: #000000 !important;
+    border: 1px solid var(--accent) !important;
+    font-weight: 600;
+}
+
+.stButton button[kind="primary"]:hover {
+    background: var(--accent-hover) !important;
+    color: #000000 !important;
+    border-color: var(--accent-hover) !important;
+}
+
+/* ==========================================
+   FILE UPLOADER — ICE BLUE
+========================================== */
+
+[data-testid="stFileUploader"] {
+    background: #050608 !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    padding: 12px !important;
+}
+
+/* Upload dropzone */
+
+[data-testid="stFileUploaderDropzone"] {
+    background: #090D13 !important;
+    border: 1px dashed var(--accent) !important;
+    border-radius: 10px !important;
+}
+
+/* Dropzone text and icons */
+
+[data-testid="stFileUploaderDropzone"] * {
+    color: var(--text-primary) !important;
+}
+
+/* Browse files button */
+
+[data-testid="stFileUploaderDropzone"] button {
+    background: #142638 !important;
+    color: var(--accent) !important;
+    border: 1px solid var(--border-highlight) !important;
+}
+
+[data-testid="stFileUploaderDropzone"] button:hover {
+    background: #1B344A !important;
+    color: var(--accent-hover) !important;
+    border-color: var(--accent) !important;
+}
+
+/* Uploaded file container */
+
+[data-testid="stFileUploaderFile"] {
+    background: #101D2B !important;
+    border: 1px solid #355675 !important;
+    border-radius: 8px !important;
+    color: var(--text-primary) !important;
+}
+
+[data-testid="stFileUploaderFile"] * {
+    color: var(--text-primary) !important;
+}
+
+/* File uploader progress indicators */
+
+[data-testid="stFileUploader"] [role="progressbar"] {
+    accent-color: var(--accent) !important;
+}
+
+[data-testid="stFileUploader"] [role="progressbar"] > div {
+    background-color: var(--accent) !important;
+}
+
+/* ==========================================
+   RADIO BUTTONS — ICE BLUE
+========================================== */
+
+/* Native radio controls */
+
+.stRadio input[type="radio"] {
+    accent-color: var(--accent) !important;
+}
+
+/* Streamlit BaseWeb radio indicator */
+
+[data-testid="stRadio"] label[data-baseweb="radio"] svg {
+    color: var(--accent) !important;
+}
+
+[data-testid="stRadio"] label[data-baseweb="radio"] svg circle {
+    stroke: var(--accent) !important;
+}
+
+[data-testid="stRadio"] label[data-baseweb="radio"] svg circle:last-child {
+    fill: var(--accent) !important;
+}
+
+/* Selected radio label */
+
+[data-testid="stRadio"] label[data-baseweb="radio"] {
+    color: var(--text-primary) !important;
+}
+
+/* ==========================================
+   SELECT BOXES
+========================================== */
+
+.stSelectbox div[data-baseweb="select"] > div {
+    background: var(--bg-input) !important;
+    border-color: var(--border) !important;
+    color: var(--text-primary) !important;
+}
+
+/* ==========================================
+   LINKS
+========================================== */
+
+a {
+    color: var(--accent) !important;
+}
+
+a:hover {
+    color: var(--accent-hover) !important;
+}
+
+/* ==========================================
+   DIVIDERS
+========================================== */
+
+hr {
+    border-color: var(--border) !important;
+}
+
+/* ==========================================
+   FOCUS AND SELECTION
+========================================== */
+
+*:focus-visible {
+    outline-color: var(--accent) !important;
+}
+
+::selection {
+    background: var(--accent);
+    color: #000000;
+}
+
+/* ==========================================
+   SCROLLBAR
+========================================== */
+
+::-webkit-scrollbar {
+    width: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: #000000;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #25384C;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
+}
+
+/* ==========================================
+   HIDE STREAMLIT IMAGE FULLSCREEN TOOLBAR
+========================================== */
+
+button[title="View fullscreen"],
+button[aria-label="View fullscreen"] {
+    display: none !important;
+}
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+footer {
+    visibility: hidden;
+}
